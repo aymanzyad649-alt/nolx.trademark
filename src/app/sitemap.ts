@@ -49,5 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   };
 
-  return [home, allAdsPage, ...categoryUrls, ...adUrls];
+  const privacy = { url: `${BASE_URL}/privacy`, lastModified: new Date(), changeFrequency: "yearly" as const, priority: 0.3 };
+
+  return [home, allAdsPage, ...categoryUrls, ...adUrls, privacy];
 }
