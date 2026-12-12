@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { firstLetter } from "@/lib/utils";
 import SearchBar from "./SearchBar";
 import CitySelector from "./CitySelector";
+import ThemeToggle from "./ThemeToggle";
 import LogoutButton from "./LogoutButton";
 
 // الهيدر بشكل مجلة: اسم الموقع، البحث، أدوات المستخدم، وشريط الأقسام.
@@ -54,6 +55,7 @@ export default async function Header() {
 
           {/* أدوات المستخدم */}
           <nav className="flex items-center gap-2">
+            <ThemeToggle />
             <Link
               href="/favorites"
               aria-label="المفضلة"

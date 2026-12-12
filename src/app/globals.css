@@ -16,6 +16,42 @@
   --sand: #ebe2d2; /* خلفيات ناعمة */
   --deep: #231b15; /* الفوتر */
   --danger: #a3242f;
+  --wine-text: #6d1f2b; /* العنابي لما يتستخدم كلون نص */
+  --shadow-rgb: 33, 27, 20;
+  color-scheme: light;
+}
+
+/* ===== الوضع الداكن =====
+   بنبدّل المتغيرات بس، فكل الكلاسات (bg-card, text-ink ...) بتتبدّل لوحدها. */
+html.dark {
+  --paper: #17120e;
+  --card: #211a14;
+  --ink: #f1e8d9;
+  --muted: #a89d8d;
+  --line: #3a3027;
+  --wine: #a8384c; /* خلفية الأزرار (النص عليها أبيض) */
+  --wine-dark: #8a2a3c;
+  --gold: #c99a52;
+  --gold-soft: #3b2e1a;
+  --sand: #2a221a;
+  --deep: #0f0b08;
+  --danger: #ef6b73;
+  --wine-text: #e58a9a;
+  --shadow-rgb: 0, 0, 0;
+  color-scheme: dark;
+}
+html.dark .text-wine,
+html.dark .hover\:text-wine:hover,
+html.dark .group:hover .group-hover\:text-wine {
+  color: var(--wine-text);
+}
+html.dark .text-wine-dark {
+  color: var(--wine-text);
+}
+html.dark body {
+  background-image:
+    radial-gradient(circle at 100% 0%, rgba(201, 154, 82, 0.07), transparent 32%),
+    radial-gradient(circle at 0% 15%, rgba(168, 56, 76, 0.08), transparent 30%);
 }
 
 /* بنعرّف الألوان دي لـ Tailwind عشان نستخدم bg-wine و text-gold وهكذا. */
@@ -297,4 +333,10 @@ input[type="number"]::-webkit-inner-spin-button {
   .cursor-petal {
     display: none;
   }
+}
+
+/* في الداكن --gold-soft غامق (خلفيات)، فلما يتستخدم كلون نص في الفوتر بنفتّحه. */
+html.dark .text-gold-soft,
+html.dark .hover\:text-gold-soft:hover {
+  color: #efe2c4;
 }
