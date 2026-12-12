@@ -5,6 +5,7 @@ import Footer from "@/components/Footer";
 import SessionProvider from "@/components/SessionProvider";
 import MouseTrail from "@/components/MouseTrail";
 import GoogleTagManager from "@/components/GoogleTagManager";
+import AdSense from "@/components/AdSense";
 
 // بيانات الموقع الأساسية: العنوان الافتراضي، القالب اللي بيضاف لاسم كل صفحة،
 // والوصف والكلمات المفتاحية اللي بتظهر في محركات البحث.
@@ -39,6 +40,9 @@ export const metadata: Metadata = {
     google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION,
   },
   robots: { index: true, follow: true },
+  other: process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID
+    ? { "google-adsense-account": `ca-${process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID}` }
+    : undefined,
 };
 
 // لون شريط المتصفح على الموبايل + إجبار الوضع الفاتح.
@@ -63,6 +67,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body className="flex min-h-screen flex-col bg-paper text-ink antialiased selection:bg-gold-soft selection:text-ink">
         <GoogleTagManager containerId={process.env.NEXT_PUBLIC_GTM_ID} />
+        <AdSense publisherId={process.env.NEXT_PUBLIC_ADSENSE_PUBLISHER_ID} />
         <SessionProvider>
           {/* مؤشر الماوس المخصص + بتلات الورد */}
           <MouseTrail />

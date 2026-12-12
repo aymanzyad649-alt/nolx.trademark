@@ -24,6 +24,7 @@ export default function Footer() {
               <li><Link href="/ads/new" className="transition hover:text-white">أضف إعلانك</Link></li>
               <li><Link href="/favorites" className="transition hover:text-white">المفضلة</Link></li>
               <li><Link href="/dashboard" className="transition hover:text-white">حسابي</Link></li>
+              <li><Link href="/privacy" className="transition hover:text-white">سياسة الخصوصية</Link></li>
             </ul>
           </div>
 
