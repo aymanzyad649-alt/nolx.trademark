@@ -57,7 +57,14 @@ function getSmtpConfig(): SmtpConfig | null {
 // هل بيانات SMTP متظبطة؟ بنستخدمها في وضع التطوير عشان نعرض الرمز
 // في الواجهة بدل ما يضيع في لوج السيرفر.
 export function isEmailConfigured(): boolean {
-  return getSmtpConfig() !== null;
+  return getBrevoConfig() !== null || getSmtpConfig() !== null;
+}
+
+// Railway بتقفل بورتات SMTP على الخطط غير Pro، فالأفضل الإرسال عبر HTTPS (Brevo).
+function getBrevoConfig(): { apiKey: string; senderEmail: string } | null {
+  const apiKey = process.env.BREVO_API_KEY?.trim();
+  const senderEmail = (process.env.BREVO_SENDER_EMAIL ?? process.env.EMAIL_FROM)?.trim();
+  return apiKey && senderEmail ? { apiKey, senderEmail } : null;
 }
 
 function escapeHtml(value: string): string {
@@ -80,7 +87,7 @@ export async function sendVerificationOtpEmail({
 }): Promise<void> {
   const config = getSmtpConfig();
 
-  if (!config) {
+  if (!config && !getBrevoConfig()) {
     if (process.env.NODE_ENV !== "production") {
       console.info(`[DEV OTP] ${to} -> ${code} (valid ${OTP_TTL_MINUTES}m)`);
       return;
@@ -90,25 +97,10 @@ export async function sendVerificationOtpEmail({
     );
   }
 
-  const transporter = nodemailer.createTransport({
-    host: config.host,
-    port: config.port,
-    secure: config.secure,
-    auth: {
-      user: config.user,
-      pass: config.pass,
-    },
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 10_000,
-  });
-
   const safeName = escapeHtml(name.trim() || "مستخدم nolx");
   const safeCode = escapeHtml(code);
 
-  await transporter.sendMail({
-    from: config.from,
-    to,
+  const message = {
     subject: `رمز التحقق الخاص بك في nolx: ${code}`,
     text: [
       `أهلًا ${name.trim() || "بك"}،`,
@@ -138,5 +130,37 @@ export async function sendVerificationOtpEmail({
         </div>
       </div>
     `,
+  };
+
+  const brevo = getBrevoConfig();
+  if (brevo) {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: { "api-key": brevo.apiKey, "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        sender: { name: "nolx", email: brevo.senderEmail },
+        to: [{ email: to }],
+        subject: message.subject,
+        textContent: message.text,
+        htmlContent: message.html,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) {
+      throw new Error(`Brevo responded ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    }
+    return;
+  }
+
+  const transporter = nodemailer.createTransport({
+    host: config!.host,
+    port: config!.port,
+    secure: config!.secure,
+    auth: { user: config!.user, pass: config!.pass },
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 10_000,
   });
+
+  await transporter.sendMail({ from: config!.from, to, ...message });
 }
