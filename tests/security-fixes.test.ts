@@ -21,7 +21,7 @@ describe("safe login callback URLs", () => {
 });
 
 describe("production demo-account policy", () => {
-  it.each(["demo@nolx.local", "SARA@NOLX.LOCAL"])(
+  it.each(["demo@nolx.local", "SARA@NOLX.LOCAL", "demo@olx.local", "sara@olxex.local"])(
     "disables seeded demo account %s in production",
     (email) => {
       expect(isDemoAccountDisabled(email, "production")).toBe(true);

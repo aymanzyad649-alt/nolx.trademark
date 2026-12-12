@@ -6,7 +6,29 @@ import type { NextConfig } from "next";
 // بالحجم ده. شيلناها عشان كل صفحة تتعامل مع بياناتها بشكل مباشر وبساطة.
 const isProd = process.env.NODE_ENV === "production";
 
+// Content-Security-Policy. Next.js بيحقن سكريبتات inline، فبنسمح بـ 'unsafe-inline'
+// للسكريبت والستايل مع قفل باقي المصادر على النطاقات اللي الموقع بيستخدمها فعلًا
+// (Google Tag Manager/Analytics وخطوط Google). 'unsafe-eval' للتطوير بس (HMR).
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${isProd ? "" : " 'unsafe-eval'"} https://www.googletagmanager.com https://www.google-analytics.com`,
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' data: https://fonts.gstatic.com",
+  "img-src 'self' data: blob: https:",
+  "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com",
+  "frame-src https://www.googletagmanager.com",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "frame-ancestors 'none'",
+  ...(isProd ? ["upgrade-insecure-requests"] : []),
+].join("; ");
+
 const securityHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: contentSecurityPolicy,
+  },
   {
     key: "X-Content-Type-Options",
     value: "nosniff",
@@ -34,6 +56,11 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
+  experimental: {
+    // حد أقصى لحجم جسم الطلبات اللي بتعدّي من الـ proxy.
+    proxyClientMaxBodySize: "21mb",
+  },
   async headers() {
     return [
       {

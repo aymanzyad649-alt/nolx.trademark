@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { MAX_AD_IMAGES, MAX_AD_IMAGE_SIZE } from "@/lib/constants";
 import { removeUploadedImage, saveUploadedImage, UploadValidationError } from "@/lib/uploads";
+import { BodyTooLargeError, readJsonBody } from "@/lib/request-body";
 import { enforceRateLimit } from "@/lib/rate-limit";
 
 // قواعد التحقق من بيانات الإعلان. zod بيتأكد من الشكل والطول
@@ -35,8 +36,9 @@ export async function POST(request: Request) {
   });
   if (rateLimitResponse) return rateLimitResponse;
 
+  // رفض أي طلب مالوش Content-Length صريح أو أكبر من الحد قبل قراءة الجسم.
   const contentLength = Number(request.headers.get("content-length"));
-  if (Number.isFinite(contentLength) && contentLength > maxRequestSize) {
+  if (!Number.isFinite(contentLength) || contentLength > maxRequestSize) {
     return NextResponse.json({ error: "حجم الصور أكبر من المسموح" }, { status: 413 });
   }
 
@@ -81,8 +83,11 @@ export async function POST(request: Request) {
       };
     } else {
       try {
-        body = await request.json();
-      } catch {
+        body = await readJsonBody(request, 32 * 1024);
+      } catch (error) {
+        if (error instanceof BodyTooLargeError) {
+          return NextResponse.json({ error: "حجم الطلب أكبر من المسموح" }, { status: 413 });
+        }
         return NextResponse.json({ error: "بيانات الإعلان غير صحيحة" }, { status: 400 });
       }
     }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { BodyTooLargeError, readJsonBody } from "@/lib/request-body";
 
 // بنتحقق إن الطلب فيه adId صحيح.
 const bodySchema = z.object({
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   if (rateLimitResponse) return rateLimitResponse;
 
   try {
-    const body = await request.json();
+    const body = await readJsonBody(request, 2 * 1024);
     const parsed = bodySchema.safeParse(body);
 
     if (!parsed.success) {
@@ -58,6 +59,12 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ favorited: true });
   } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return NextResponse.json({ error: "حجم الطلب أكبر من المسموح" }, { status: 413 });
+    }
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: "طلب غير صحيح" }, { status: 400 });
+    }
     console.error("POST /api/favorites:", error);
     return NextResponse.json({ error: "حصل خطأ في الخادم" }, { status: 500 });
   }

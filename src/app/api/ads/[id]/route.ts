@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { parseImages } from "@/lib/utils";
+import { BodyTooLargeError, readJsonBody } from "@/lib/request-body";
 import { getUploadedImageKeyFromUrl, removeUploadedImage } from "@/lib/uploads";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
@@ -51,8 +52,11 @@ export async function PATCH(
 
     let body: unknown;
     try {
-      body = await request.json();
-    } catch {
+      body = await readJsonBody(request, 32 * 1024);
+    } catch (error) {
+      if (error instanceof BodyTooLargeError) {
+        return NextResponse.json({ error: "حجم الطلب أكبر من المسموح" }, { status: 413 });
+      }
       return NextResponse.json({ error: "بيانات الإعلان غير صحيحة" }, { status: 400 });
     }
     const parsed = editAdSchema.safeParse(body);
