@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { enforceRateLimit, getClientIp } from "@/lib/rate-limit";
+import { BodyTooLargeError, readJsonBody } from "@/lib/request-body";
 
 // قواعد التحقق من بيانات التسجيل. بنستخدم zod عشان الرسائل
 // تكون واضحة ونعرف نرجّع خطأ محدد للمستخدم.
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
   if (rateLimitResponse) return rateLimitResponse;
 
   try {
-    const body = await request.json();
+    const body = await readJsonBody(request);
     const parsed = registerSchema.safeParse(body);
 
     if (!parsed.success) {
@@ -61,6 +62,12 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      return NextResponse.json({ error: "حجم الطلب أكبر من المسموح" }, { status: 413 });
+    }
+    if (error instanceof SyntaxError) {
+      return NextResponse.json({ error: "بيانات غير صحيحة" }, { status: 400 });
+    }
     console.error("POST /api/register:", error);
     return NextResponse.json({ error: "حصل خطأ في الخادم" }, { status: 500 });
   }

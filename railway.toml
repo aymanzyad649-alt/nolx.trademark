@@ -3,7 +3,7 @@ builder = "NIXPACKS"
 buildCommand = "npx prisma generate && npm run build"
 
 [deploy]
-startCommand = "NODE_ENV=production npx prisma migrate deploy && NODE_ENV=production node prisma/seed-if-empty.mjs && NODE_ENV=production npm run start"
+startCommand = "NODE_ENV=production npx prisma migrate deploy && NODE_ENV=production node prisma/seed-if-empty.mjs && NODE_ENV=production node prisma/remove-demo-data.mjs && NODE_ENV=production npm run start"
 healthcheckPath = "/"
 healthcheckTimeout = 300
 restartPolicyType = "ON_FAILURE"

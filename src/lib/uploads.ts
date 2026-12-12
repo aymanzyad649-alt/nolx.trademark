@@ -105,24 +105,27 @@ export async function saveUploadedImage(file: File): Promise<{ path: string; url
   return { path: key, url };
 }
 
+// بنقبل بس مفتاح بالشكل uploads/<uuid>.<ext>. أي حاجة تانية (نسخ احتياطية، مفاتيح
+// عشوائية جاية من رابط كتبه مستخدم) مبتتمسحش أبدًا.
+function isSafeUploadKey(key: string): boolean {
+  if (!key.startsWith(uploadKeyPrefix)) return false;
+  return uploadNamePattern.test(key.slice(uploadKeyPrefix.length));
+}
+
 export async function removeUploadedImage(keyOrUrl: string): Promise<void> {
   const client = getS3Client();
   const config = getS3Config();
   if (!client || !config) return;
 
-  // استخرج الـ key من URL أو path
-  let key = keyOrUrl;
-  const prefix = "/api/uploads/";
-  if (key.startsWith(prefix)) {
-    key = `${uploadKeyPrefix}${key.slice(prefix.length)}`;
-  } else if (config.publicUrl && key.startsWith(config.publicUrl)) {
-    key = key.slice(config.publicUrl.replace(/\/$/, "").length + 1);
-  }
+  const key = isSafeUploadKey(keyOrUrl) ? keyOrUrl : getUploadedImageKeyFromUrl(keyOrUrl);
+  if (!key) return;
 
   try {
     await client.send(new DeleteObjectCommand({ Bucket: config.bucket, Key: key }));
-  } catch {
-    // ignore
+  } catch (error) {
+    // بنسجّل الفشل (غالبًا صلاحية s3:DeleteObject ناقصة) بدل ما نبلعه بصمت.
+    console.error(`Failed to delete uploaded image ${key} from S3:`, error);
+    throw error;
   }
 }
 
@@ -139,8 +142,12 @@ export function getUploadedImageKeyFromUrl(url: string): string | null {
     return `${uploadKeyPrefix}${filename}`;
   }
   const config = getS3Config();
-  if (config?.publicUrl && url.startsWith(config.publicUrl)) {
-    return url.slice(config.publicUrl.replace(/\/$/, "").length + 1);
+  if (config?.publicUrl) {
+    const base = `${config.publicUrl.replace(/\/$/, "")}/`;
+    if (url.startsWith(base)) {
+      const key = url.slice(base.length);
+      return isSafeUploadKey(key) ? key : null;
+    }
   }
   return null;
 }
