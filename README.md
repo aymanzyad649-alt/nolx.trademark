@@ -1,7 +1,6 @@
-# nolx — نسخة مبسطة من OLX
+# nolx 
 
-> **الموقع المباشر:** [افتح nolx](https://olxex-production.up.railway.app). يعرض GitHub ملف المشروع؛ التطبيق يعمل على Railway.
-
+> **الموقع المباشر:**
 منصة إعلانات مبوبة (بيع وشراء) مبنية بـ **Next.js 16** + **Prisma** + **SQLite** + **Tailwind CSS 4**.
 
 ## المميزات
